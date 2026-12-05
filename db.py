@@ -1092,6 +1092,15 @@ async def get_recruitment_config(guild_id: int) -> dict | None:
     }
 
 
+async def get_all_membre_role_ids() -> dict[int, int]:
+    """guild_id → rôle Membre choisi dans /config (pour is_membre)."""
+    async with _pool.acquire() as conn:
+        rows = await conn.fetch(
+            "SELECT guild_id, membre_role_id FROM recruitment_config WHERE membre_role_id IS NOT NULL"
+        )
+    return {r["guild_id"]: r["membre_role_id"] for r in rows}
+
+
 async def set_recap_role(guild_id: int, field: str, role_id: int | None) -> None:
     """Met à jour un rôle du récap (recruitment_role_id, membre_role_id, absent_role_id)."""
     allowed = {"recruitment_role_id", "membre_role_id", "absent_role_id"}

@@ -7,9 +7,17 @@ Pour annoncer une nouvelle fonctionnalité : incrémenter VERSION et ajouter
 une entrée en tête de CHANGELOG (ordre du plus récent au plus ancien).
 """
 
-VERSION = "2026.11.09.2"
+VERSION = "2026.12.05"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "2026.12.05",
+        "title": "🩹 Inscriptions : rôle Membre mieux reconnu",
+        "items": [
+            "Le rôle Membre est reconnu même s'il s'écrit autrement sur le serveur (`membre`, `Membres`, `🌸 Membre`…) : plus de « Tu dois avoir le rôle Membre » pour des joueurs qui l'ont.",
+            "Nouveau `/config` → 👥 **Rôle Membre** : choisis le rôle de tes membres, quel que soit son nom ; il donne accès aux inscriptions et aux commandes Membre.",
+        ],
+    },
     {
         "version": "2026.11.09.2",
         "title": "🩹 Erreurs du bot marquées corrigées",

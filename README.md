@@ -197,7 +197,12 @@ Système de candidature en libre-service, **configurable indépendamment sur cha
 |---|---|---|
 | `/config` | Officier | Panneau interactif pour configurer le serveur |
 
-`/config` ouvre un panneau éphémère (visible seulement par toi) avec un menu déroulant vers 10 sections :
+`/config` ouvre un panneau éphémère (visible seulement par toi) avec un menu déroulant vers 11 sections :
+
+**👥 Rôle Membre**
+- Choisis le rôle de tes membres, quel que soit son nom : il donne accès aux inscriptions aux activités et aux commandes « Membre » (`/acti`, BAL…), et sert à repérer les inactifs dans le récap 22h
+- Sans réglage, tout rôle nommé « Membre » est accepté, y compris ses variantes (`membre`, `Membres`, `🌸 Membre`…) ; Officiers, Maitre de guilde et admins ont toujours accès
+- Bouton **🔕 Désactiver** pour revenir à la détection par le nom
 
 **🔊 Salons vocaux temporaires**
 - **➕ Ajouter un hub** — choisis un salon vocal existant qui servira de déclencheur, une catégorie optionnelle pour les salons créés, puis renseigne le nom (`{pseudo}` = pseudo du créateur) et la limite de places
@@ -221,7 +226,7 @@ Système de candidature en libre-service, **configurable indépendamment sur cha
 - Choisis le salon où sera posté le récap automatique de 22h (voir plus bas)
 - **🎭 Configurer les rôles** — 3 rôles à sélectionner :
   - **Rôle Recruteur** — pingé dans le récap (vérif guilde)
-  - **Rôle Membre** — utilisé pour détecter les membres inactifs (sans activité depuis 2 semaines)
+  - **Rôle Membre** — le même que `/config` → 👥 Rôle Membre : accès aux commandes « Membre » et détection des membres inactifs (sans activité depuis 2 semaines)
   - **Rôle Absent** — attribué au joueur lors d'un `/kick` (remplace la valeur hardcodée)
 - Bouton **🔕 Désactiver** pour couper le récap sur ce serveur
 

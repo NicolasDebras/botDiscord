@@ -6,7 +6,7 @@ import asyncio
 
 from config import ALLOWED_GUILD_IDS, TOKEN
 import db
-from Service.utils import log_error
+from Service.utils import log_error, set_membre_role_id
 
 # ── INTENTS ──────────────────────────────────────────────────────────────────
 intents = discord.Intents.default()
@@ -120,6 +120,8 @@ async def main():
         raise RuntimeError("DATABASE_URL introuvable dans les variables d'environnement.")
     await db.init_db(database_url)
     print("✅ Base de données connectée.")
+    for guild_id, role_id in (await db.get_all_membre_role_ids()).items():
+        set_membre_role_id(guild_id, role_id)
 
     async with bot:
         for ext in EXTENSIONS:

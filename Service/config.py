@@ -8,7 +8,7 @@ import changelog
 import db
 from albion_api import TAG_LEN_DEFAULT, TAG_LEN_MAX, fetch_albion_fame, tagged_nick
 from config import ADMIN_ROLE_NAME, CALLER_ROLE_NAME, GUILD_ID, MEMBRE_ROLE_NAME
-from Service.utils import is_admin, role_grant_refusal, STAFF_ROLE_NAMES
+from Service.utils import is_admin, role_grant_refusal, set_membre_role_id, STAFF_ROLE_NAMES
 from Service import vocal_temp, bienvenue, self_roles
 from Service.utils import log_error
 
@@ -91,7 +91,7 @@ async def _recap_embed(guild: discord.Guild) -> discord.Embed:
     absent = f"<@&{cfg['absent_role_id']}>" if cfg and cfg.get("absent_role_id") else "*Non configuré*"
     embed.add_field(name="Salon", value=salon, inline=False)
     embed.add_field(name="Rôle Recruteur (ping)", value=recru, inline=True)
-    embed.add_field(name="Rôle Membre (inactifs)", value=membre, inline=True)
+    embed.add_field(name="Rôle Membre (inscriptions + inactifs)", value=membre, inline=True)
     embed.add_field(name="Rôle Absent (/kick)", value=absent, inline=True)
     embed.set_footer(text="Récap automatique chaque soir à 22h (heure de Paris) : vérif guilde, stats silver, membres inactifs, top/flop fame.")
     return embed
@@ -164,6 +164,20 @@ async def _web_staff_embed(guild: discord.Guild) -> discord.Embed:
     embed = discord.Embed(title="🌐 Rôle staff du site web", color=0x3498DB)
     embed.description = f"<@&{role_id}>" if role_id else "Non configuré."
     embed.set_footer(text="Seuls les membres ayant ce rôle peuvent créer/modifier builds et compos sur le site. Sans rôle configuré, le site reste en lecture seule.")
+    return embed
+
+
+async def _membre_role_embed(guild: discord.Guild) -> discord.Embed:
+    cfg = await db.get_recruitment_config(guild.id)
+    role_id = cfg["membre_role_id"] if cfg else None
+    embed = discord.Embed(title="👥 Rôle Membre", color=0x3498DB)
+    embed.description = (
+        f"<@&{role_id}>" if role_id
+        else f"Non configuré : tout rôle nommé « {MEMBRE_ROLE_NAME} » est accepté "
+             "(aussi `membre`, `Membres`, `🌸 Membre`…)."
+    )
+    embed.set_footer(text="Donne accès aux inscriptions aux activités et aux commandes Membre (/acti, BAL…), "
+                          "et sert à repérer les inactifs dans le récap 22h. Officiers et admins y ont toujours accès.")
     return embed
 
 
@@ -480,10 +494,11 @@ class RecapRolesView(discord.ui.View):
         await db.set_recap_role(self.guild_id, "recruitment_role_id", select.values[0].id)
         await interaction.response.send_message(f"✅ Rôle Recruteur (ping) : {select.values[0].mention}", ephemeral=True)
 
-    @discord.ui.select(cls=discord.ui.RoleSelect, placeholder="👥 Rôle Membre (détection inactifs)", row=1)
+    @discord.ui.select(cls=discord.ui.RoleSelect, placeholder="👥 Rôle Membre (inscriptions, commandes, inactifs)", row=1)
     async def membre_select(self, interaction: discord.Interaction, select: discord.ui.RoleSelect):
         await db.set_recap_role(self.guild_id, "membre_role_id", select.values[0].id)
-        await interaction.response.send_message(f"✅ Rôle Membre (inactifs) : {select.values[0].mention}", ephemeral=True)
+        set_membre_role_id(self.guild_id, select.values[0].id)
+        await interaction.response.send_message(f"✅ Rôle Membre (inscriptions + inactifs) : {select.values[0].mention}", ephemeral=True)
 
     @discord.ui.select(cls=discord.ui.RoleSelect, placeholder="🔴 Rôle Absent (/kick)", row=2)
     async def absent_select(self, interaction: discord.Interaction, select: discord.ui.RoleSelect):
@@ -678,6 +693,40 @@ class ValidatedRoleView(discord.ui.View):
         await interaction.response.edit_message(embed=_main_embed(), view=MainConfigView())
 
 
+# ── VUE : RÔLE MEMBRE ───────────────────────────────────────────────────────────
+
+class MembreRoleView(discord.ui.View):
+    def __init__(self, guild_id: int):
+        super().__init__(timeout=180)
+        self.guild_id = guild_id
+
+    @discord.ui.select(cls=discord.ui.RoleSelect, placeholder="Choisis le rôle de tes membres")
+    async def role_select(self, interaction: discord.Interaction, select: discord.ui.RoleSelect):
+        role = select.values[0]
+        if role.is_default() or role.managed:
+            await interaction.response.send_message(
+                "⛔ Choisis le vrai rôle de tes membres (pas @everyone ni un rôle d'intégration).", ephemeral=True
+            )
+            return
+        await db.set_recap_role(self.guild_id, "membre_role_id", role.id)
+        set_membre_role_id(self.guild_id, role.id)
+        await interaction.response.edit_message(
+            embed=await _membre_role_embed(interaction.guild), view=MembreRoleView(self.guild_id)
+        )
+
+    @discord.ui.button(label="🔕 Désactiver", style=discord.ButtonStyle.danger, row=1)
+    async def disable(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await db.set_recap_role(self.guild_id, "membre_role_id", None)
+        set_membre_role_id(self.guild_id, None)
+        await interaction.response.edit_message(
+            embed=await _membre_role_embed(interaction.guild), view=MembreRoleView(self.guild_id)
+        )
+
+    @discord.ui.button(label="⬅️ Retour", style=discord.ButtonStyle.gray, row=1)
+    async def back(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.edit_message(embed=_main_embed(), view=MainConfigView())
+
+
 # ── VUE : RÔLE STAFF DU SITE WEB ────────────────────────────────────────────────
 
 class WebStaffRoleView(discord.ui.View):
@@ -863,6 +912,8 @@ class UpdateAnnounceView(discord.ui.View):
 class MainConfigSelect(discord.ui.Select):
     def __init__(self):
         options = [
+            discord.SelectOption(label="Rôle Membre", value="role_membre", emoji="👥",
+                                  description="Qui peut s'inscrire aux activités et utiliser les commandes Membre"),
             discord.SelectOption(label="Salons vocaux temporaires", value="vocal", emoji="🔊",
                                   description="Hubs qui créent un salon vocal à la volée"),
             discord.SelectOption(label="Message de bienvenue", value="bienvenue", emoji="👋",
@@ -888,7 +939,10 @@ class MainConfigSelect(discord.ui.Select):
 
     async def callback(self, interaction: discord.Interaction):
         value = self.values[0]
-        if value == "vocal":
+        if value == "role_membre":
+            embed = await _membre_role_embed(interaction.guild)
+            await interaction.response.edit_message(embed=embed, view=MembreRoleView(interaction.guild.id))
+        elif value == "vocal":
             hubs  = vocal_temp.list_hubs(interaction.guild.id)
             embed = _vocal_embed(interaction.guild, hubs)
             await interaction.response.edit_message(embed=embed, view=VocalConfigView(interaction.guild.id))
