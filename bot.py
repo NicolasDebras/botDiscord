@@ -74,11 +74,25 @@ def _guild_allowed(guild: discord.Guild) -> bool:
     return not ALLOWED_GUILD_IDS or guild.id in ALLOWED_GUILD_IDS
 
 
+async def _sync_guild(guild: discord.Guild) -> None:
+    """Publie les commandes slash sur un serveur (instantané, contrairement au sync global)."""
+    g = discord.Object(id=guild.id)
+    try:
+        bot.tree.copy_global_to(guild=g)
+        synced = await bot.tree.sync(guild=g)
+        print(f"   {len(synced)} commande(s) synchronisées sur {guild.name} ({guild.id})")
+    except discord.HTTPException as e:
+        print(f"   ✖ Erreur de synchronisation sur {guild.name} ({guild.id}) : {e}")
+
+
 @bot.event
 async def on_guild_join(guild: discord.Guild):
     if not _guild_allowed(guild):
         print(f"   ⛔ Serveur non autorisé {guild.name} ({guild.id}) — le bot le quitte.")
         await guild.leave()
+        return
+    # Sans ça, un serveur ajouté après le démarrage n'a aucune commande jusqu'au prochain redémarrage.
+    await _sync_guild(guild)
 
 
 @bot.event
@@ -92,13 +106,7 @@ async def on_ready():
 
     # Sync des commandes sur tous les serveurs où le bot est installé
     for guild in bot.guilds:
-        g = discord.Object(id=guild.id)
-        try:
-            bot.tree.copy_global_to(guild=g)
-            synced = await bot.tree.sync(guild=g)
-            print(f"   {len(synced)} commande(s) synchronisées sur {guild.name} ({guild.id})")
-        except discord.HTTPException as e:
-            print(f"   ✖ Erreur de synchronisation sur {guild.name} ({guild.id}) : {e}")
+        await _sync_guild(guild)
 
     print(f"✅ Bot connecté en tant que {bot.user}  ({bot.user.id})")
     print(f"   Cogs chargés : {', '.join(EXTENSIONS)}")
