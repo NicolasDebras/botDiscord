@@ -167,6 +167,20 @@ async def _web_staff_embed(guild: discord.Guild) -> discord.Embed:
     return embed
 
 
+async def _membre_role_embed(guild: discord.Guild) -> discord.Embed:
+    cfg = await db.get_recruitment_config(guild.id)
+    role_id = cfg["membre_role_id"] if cfg else None
+    embed = discord.Embed(title="👥 Rôle Membre", color=0x3498DB)
+    embed.description = (
+        f"<@&{role_id}>" if role_id
+        else f"Non configuré : tout rôle nommé « {MEMBRE_ROLE_NAME} » est accepté "
+             "(aussi `membre`, `Membres`, `🌸 Membre`…)."
+    )
+    embed.set_footer(text="Donne accès aux inscriptions aux activités et aux commandes Membre (/acti, BAL…), "
+                          "et sert à repérer les inactifs dans le récap 22h. Officiers et admins y ont toujours accès.")
+    return embed
+
+
 async def _validated_role_embed(guild: discord.Guild) -> discord.Embed:
     cfg = await db.get_recruitment_config(guild.id)
     role_id = cfg["validated_role_id"] if cfg else None
@@ -679,6 +693,40 @@ class ValidatedRoleView(discord.ui.View):
         await interaction.response.edit_message(embed=_main_embed(), view=MainConfigView())
 
 
+# ── VUE : RÔLE MEMBRE ───────────────────────────────────────────────────────────
+
+class MembreRoleView(discord.ui.View):
+    def __init__(self, guild_id: int):
+        super().__init__(timeout=180)
+        self.guild_id = guild_id
+
+    @discord.ui.select(cls=discord.ui.RoleSelect, placeholder="Choisis le rôle de tes membres")
+    async def role_select(self, interaction: discord.Interaction, select: discord.ui.RoleSelect):
+        role = select.values[0]
+        if role.is_default() or role.managed:
+            await interaction.response.send_message(
+                "⛔ Choisis le vrai rôle de tes membres (pas @everyone ni un rôle d'intégration).", ephemeral=True
+            )
+            return
+        await db.set_recap_role(self.guild_id, "membre_role_id", role.id)
+        set_membre_role_id(self.guild_id, role.id)
+        await interaction.response.edit_message(
+            embed=await _membre_role_embed(interaction.guild), view=MembreRoleView(self.guild_id)
+        )
+
+    @discord.ui.button(label="🔕 Désactiver", style=discord.ButtonStyle.danger, row=1)
+    async def disable(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await db.set_recap_role(self.guild_id, "membre_role_id", None)
+        set_membre_role_id(self.guild_id, None)
+        await interaction.response.edit_message(
+            embed=await _membre_role_embed(interaction.guild), view=MembreRoleView(self.guild_id)
+        )
+
+    @discord.ui.button(label="⬅️ Retour", style=discord.ButtonStyle.gray, row=1)
+    async def back(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.edit_message(embed=_main_embed(), view=MainConfigView())
+
+
 # ── VUE : RÔLE STAFF DU SITE WEB ────────────────────────────────────────────────
 
 class WebStaffRoleView(discord.ui.View):
@@ -864,6 +912,8 @@ class UpdateAnnounceView(discord.ui.View):
 class MainConfigSelect(discord.ui.Select):
     def __init__(self):
         options = [
+            discord.SelectOption(label="Rôle Membre", value="role_membre", emoji="👥",
+                                  description="Qui peut s'inscrire aux activités et utiliser les commandes Membre"),
             discord.SelectOption(label="Salons vocaux temporaires", value="vocal", emoji="🔊",
                                   description="Hubs qui créent un salon vocal à la volée"),
             discord.SelectOption(label="Message de bienvenue", value="bienvenue", emoji="👋",
@@ -889,7 +939,10 @@ class MainConfigSelect(discord.ui.Select):
 
     async def callback(self, interaction: discord.Interaction):
         value = self.values[0]
-        if value == "vocal":
+        if value == "role_membre":
+            embed = await _membre_role_embed(interaction.guild)
+            await interaction.response.edit_message(embed=embed, view=MembreRoleView(interaction.guild.id))
+        elif value == "vocal":
             hubs  = vocal_temp.list_hubs(interaction.guild.id)
             embed = _vocal_embed(interaction.guild, hubs)
             await interaction.response.edit_message(embed=embed, view=VocalConfigView(interaction.guild.id))

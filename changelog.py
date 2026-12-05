@@ -15,7 +15,7 @@ CHANGELOG: list[dict] = [
         "title": "🩹 Inscriptions : rôle Membre mieux reconnu",
         "items": [
             "Le rôle Membre est reconnu même s'il s'écrit autrement sur le serveur (`membre`, `Membres`, `🌸 Membre`…) : plus de « Tu dois avoir le rôle Membre » pour des joueurs qui l'ont.",
-            "`/config` → Salon de récap → Configurer les rôles : le **Rôle Membre** choisi donne aussi accès aux inscriptions et commandes Membre, quel que soit son nom.",
+            "Nouveau `/config` → 👥 **Rôle Membre** : choisis le rôle de tes membres, quel que soit son nom ; il donne accès aux inscriptions et aux commandes Membre.",
         ],
     },
     {
