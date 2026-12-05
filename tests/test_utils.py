@@ -1,4 +1,6 @@
-from Service.utils import fmt_silver, is_admin, is_membre, is_caller_or_admin, can_manage_web_admins, split_message
+from types import SimpleNamespace
+
+from Service.utils import fmt_silver, is_admin, is_membre, is_caller_or_admin, can_manage_web_admins, set_membre_role_id, split_message
 from tests.fakes import fake_member, fake_role
 
 
@@ -128,3 +130,28 @@ def test_append_bal_log_stores_author_name_and_id(monkeypatch):
     author = SimpleNamespace(id=123456789012345678, display_name="[VIC] Lilium122")
     asyncio.run(utils.append_bal_log("finacti", author, [], template="ZvZ", guild_id=42))
     assert calls == [("finacti", "[VIC] Lilium122", "ZvZ", 42, 123456789012345678)]
+
+
+# ── is_membre : variantes du nom et rôle configuré (/config) ─────────────────
+
+def test_is_membre_accepts_name_variants():
+    """Sur d'autres serveurs le rôle s'appelle souvent « membre », « Membres », « 🌸 Membre »…"""
+    for name in ("membre", "MEMBRE", "Membres", "🌸 Membre", "・Membre・", "Maître de guilde", "officiers"):
+        assert is_membre(fake_member(roles=[fake_role(name)])) is True, name
+
+
+def test_is_membre_rejects_names_that_only_contain_membre():
+    for name in ("Ancien membre", "Membre d'honneur", "Non-membre"):
+        assert is_membre(fake_member(roles=[fake_role(name)])) is False, name
+
+
+def test_is_membre_accepts_role_configured_in_config():
+    member = fake_member(roles=[fake_role("Lilium", role_id=42)])
+    member.guild = SimpleNamespace(id=7)
+    assert is_membre(member) is False
+    set_membre_role_id(7, 42)
+    try:
+        assert is_membre(member) is True
+    finally:
+        set_membre_role_id(7, None)
+    assert is_membre(member) is False

@@ -1,5 +1,6 @@
 import random
 import traceback
+import unicodedata
 from datetime import datetime, UTC
 
 import discord
@@ -99,10 +100,37 @@ def can_manage_web_admins(member: discord.Member) -> bool:
 
 
 # ── HELPER : vérification du rôle membre ─────────────────────────────────────
+def role_name_key(name: str) -> str:
+    """Nom de rôle réduit à ses lettres/chiffres, sans accents ni casse ni « s » final :
+    « 🌸 Membres », « membre » et « MEMBRE » donnent tous « membre »."""
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    key = "".join(c for c in plain.casefold() if c.isalnum())
+    return key[:-1] if len(key) > 1 and key.endswith("s") else key
+
+
+_MEMBRE_KEYS = {role_name_key(n) for n in (ADMIN_ROLE_NAME, GM_ROLE_NAME, MEMBRE_ROLE_NAME)}
+
+# Rôle Membre choisi dans /config (guild_id → role_id), chargé au démarrage.
+_membre_role_ids: dict[int, int] = {}
+
+
+def set_membre_role_id(guild_id: int, role_id: int | None) -> None:
+    if role_id:
+        _membre_role_ids[guild_id] = role_id
+    else:
+        _membre_role_ids.pop(guild_id, None)
+
+
 def is_membre(member: discord.Member) -> bool:
-    return (
-        member.guild_permissions.administrator
-        or any(r.name in (ADMIN_ROLE_NAME, GM_ROLE_NAME, MEMBRE_ROLE_NAME) for r in member.roles)
+    """Admin Discord, rôle Membre configuré dans /config, ou rôle nommé Membre/Officier/
+    Maitre de guilde (variantes de casse, accents, emoji ou pluriel acceptées)."""
+    if member.guild_permissions.administrator:
+        return True
+    guild = getattr(member, "guild", None)
+    configured = _membre_role_ids.get(guild.id) if guild else None
+    return any(
+        (configured and r.id == configured) or role_name_key(r.name) in _MEMBRE_KEYS
+        for r in member.roles
     )
 
 

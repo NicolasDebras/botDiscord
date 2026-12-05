@@ -8,7 +8,7 @@ import changelog
 import db
 from albion_api import TAG_LEN_DEFAULT, TAG_LEN_MAX, fetch_albion_fame, tagged_nick
 from config import ADMIN_ROLE_NAME, CALLER_ROLE_NAME, GUILD_ID, MEMBRE_ROLE_NAME
-from Service.utils import is_admin, role_grant_refusal, STAFF_ROLE_NAMES
+from Service.utils import is_admin, role_grant_refusal, set_membre_role_id, STAFF_ROLE_NAMES
 from Service import vocal_temp, bienvenue, self_roles
 from Service.utils import log_error
 
@@ -91,7 +91,7 @@ async def _recap_embed(guild: discord.Guild) -> discord.Embed:
     absent = f"<@&{cfg['absent_role_id']}>" if cfg and cfg.get("absent_role_id") else "*Non configuré*"
     embed.add_field(name="Salon", value=salon, inline=False)
     embed.add_field(name="Rôle Recruteur (ping)", value=recru, inline=True)
-    embed.add_field(name="Rôle Membre (inactifs)", value=membre, inline=True)
+    embed.add_field(name="Rôle Membre (inscriptions + inactifs)", value=membre, inline=True)
     embed.add_field(name="Rôle Absent (/kick)", value=absent, inline=True)
     embed.set_footer(text="Récap automatique chaque soir à 22h (heure de Paris) : vérif guilde, stats silver, membres inactifs, top/flop fame.")
     return embed
@@ -480,10 +480,11 @@ class RecapRolesView(discord.ui.View):
         await db.set_recap_role(self.guild_id, "recruitment_role_id", select.values[0].id)
         await interaction.response.send_message(f"✅ Rôle Recruteur (ping) : {select.values[0].mention}", ephemeral=True)
 
-    @discord.ui.select(cls=discord.ui.RoleSelect, placeholder="👥 Rôle Membre (détection inactifs)", row=1)
+    @discord.ui.select(cls=discord.ui.RoleSelect, placeholder="👥 Rôle Membre (inscriptions, commandes, inactifs)", row=1)
     async def membre_select(self, interaction: discord.Interaction, select: discord.ui.RoleSelect):
         await db.set_recap_role(self.guild_id, "membre_role_id", select.values[0].id)
-        await interaction.response.send_message(f"✅ Rôle Membre (inactifs) : {select.values[0].mention}", ephemeral=True)
+        set_membre_role_id(self.guild_id, select.values[0].id)
+        await interaction.response.send_message(f"✅ Rôle Membre (inscriptions + inactifs) : {select.values[0].mention}", ephemeral=True)
 
     @discord.ui.select(cls=discord.ui.RoleSelect, placeholder="🔴 Rôle Absent (/kick)", row=2)
     async def absent_select(self, interaction: discord.Interaction, select: discord.ui.RoleSelect):

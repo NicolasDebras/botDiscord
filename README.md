@@ -221,7 +221,7 @@ Système de candidature en libre-service, **configurable indépendamment sur cha
 - Choisis le salon où sera posté le récap automatique de 22h (voir plus bas)
 - **🎭 Configurer les rôles** — 3 rôles à sélectionner :
   - **Rôle Recruteur** — pingé dans le récap (vérif guilde)
-  - **Rôle Membre** — utilisé pour détecter les membres inactifs (sans activité depuis 2 semaines)
+  - **Rôle Membre** — donne accès aux commandes « Membre » (inscriptions aux activités, `/acti`, BAL…) quel que soit son nom, et sert à détecter les membres inactifs (sans activité depuis 2 semaines). Sans réglage, tout rôle nommé « Membre » est accepté, y compris ses variantes (`membre`, `Membres`, `🌸 Membre`…)
   - **Rôle Absent** — attribué au joueur lors d'un `/kick` (remplace la valeur hardcodée)
 - Bouton **🔕 Désactiver** pour couper le récap sur ce serveur
 
