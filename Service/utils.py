@@ -82,6 +82,24 @@ def split_message(text: str, limit: int = 2000) -> list[str]:
     return chunks or [""]
 
 
+def clip_lines(lines: list[str], limit: int = 4000) -> str:
+    """Joint des lignes sans dépasser `limit` caractères (description d'embed : 4096 max), en coupant
+    entre deux lignes ; si tout ne tient pas, la dernière ligne dit combien ont été omises."""
+    text = "\n".join(lines)
+    if len(text) <= limit:
+        return text
+    note = "…*(liste tronquée, {n} de plus)*"
+    room = limit - len(note.format(n=len(lines))) - 1
+    kept: list[str] = []
+    size = 0
+    for line in lines:
+        if size + len(line) + 1 > room:
+            break
+        kept.append(line)
+        size += len(line) + 1
+    return "\n".join([*kept, note.format(n=len(lines) - len(kept))])
+
+
 # ── HELPER : vérification du rôle admin ──────────────────────────────────────
 def is_admin(member: discord.Member) -> bool:
     return (

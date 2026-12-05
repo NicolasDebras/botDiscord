@@ -1,5 +1,21 @@
-from Service.utils import fmt_silver, is_admin, is_membre, is_caller_or_admin, can_manage_web_admins, split_message
+from Service.utils import fmt_silver, is_admin, is_membre, is_caller_or_admin, can_manage_web_admins, split_message, clip_lines
 from tests.fakes import fake_member, fake_role
+
+
+# ── clip_lines (description d'embed : 4096 caractères max) ──────────────────
+
+def test_clip_lines_short_list_unchanged():
+    assert clip_lines(["a", "b"]) == "a\nb"
+    assert clip_lines([]) == ""
+
+
+def test_clip_lines_cuts_between_lines_and_counts_the_rest():
+    lines = [f"**Joueur{n}** *(quitté le serveur)* — ~~1 250 000 silver~~ → 0" for n in range(200)]
+    text = clip_lines(lines)
+    assert len(text) <= 4000
+    kept = text.split("\n")[:-1]
+    assert kept == lines[:len(kept)]
+    assert text.endswith(f"{len(lines) - len(kept)} de plus)*")
 
 
 # ── split_message (limite Discord de 2000 caractères) ────────────────────────

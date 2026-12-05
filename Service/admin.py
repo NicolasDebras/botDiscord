@@ -12,7 +12,7 @@ from Service.activites import (
     _parse_weapon_slots, _player_weapon, _is_creator, _acti_label,
     _place_player, _role_label, _sort_roles, base_role, build_id_for_role,
 )
-from Service.utils import is_admin, is_membre, is_caller_or_admin, ActivitySelect, load_settings, save_settings, append_bal_log, fmt_silver
+from Service.utils import is_admin, is_membre, is_caller_or_admin, ActivitySelect, load_settings, save_settings, append_bal_log, fmt_silver, clip_lines
 
 
 # ── AUTOCOMPLÉTION : rôles des activités en cours du serveur ─────────────────
@@ -681,7 +681,7 @@ class Admin(commands.Cog):
                 log_entries.append({"uid": user_id_str, "name": name, "delta": -removed, "total": 0})
             await append_bal_log("retirebal", interaction.user, log_entries, guild_id=interaction.guild.id)
 
-            lines = "\n".join(f"**{name}** — ~~{fmt_silver(amount)} silver~~ → 0" for _, name, amount in partis)
+            lines = clip_lines([f"**{name}** — ~~{fmt_silver(amount)} silver~~ → 0" for _, name, amount in partis])
             embed = discord.Embed(
                 title="🗑️ BAL des joueurs non-membres vidées",
                 description=lines,
@@ -689,7 +689,7 @@ class Admin(commands.Cog):
             )
             embed.set_footer(text=f"{len(partis)} joueur(s) · {fmt_silver(total)} silver supprimés")
         else:
-            lines = "\n".join(f"**{name}** — {fmt_silver(amount)} silver" for _, name, amount in partis)
+            lines = clip_lines([f"**{name}** — {fmt_silver(amount)} silver" for _, name, amount in partis])
             embed = discord.Embed(
                 title="🚪 Joueurs non-membres avec de la BAL",
                 description=lines,
@@ -725,10 +725,7 @@ class Admin(commands.Cog):
             [(uid, amt) for uid, amt in all_bal.items() if uid != bot_id and amt > 0],
             key=lambda x: x[1], reverse=True,
         )
-        desc = "\n".join(f"<@{uid}> — **{fmt_silver(amount)}** silver" for uid, amount in lines)
-
-        if len(desc) > 4000:
-            desc = desc[:4000] + "\n…*(liste tronquée)*"
+        desc = clip_lines([f"<@{uid}> — **{fmt_silver(amount)}** silver" for uid, amount in lines])
 
         embed = discord.Embed(
             title="💰 Total BAL — Ce que la guilde doit",
