@@ -189,7 +189,7 @@ class QuestionnaireModal(discord.ui.Modal, title="📋 Questionnaire de candidat
             demande = (
                 f"{interaction.user.mention} pour accélérer la validation, peux-tu nous envoyer :\n"
                 f"• une capture d'écran de ton **écran d'accueil** (sélection de personnage)\n"
-                f"• une capture de tes **stats** (fame PvP/PvE, équipement)\n\n"
+                f"• une capture de tes **stats** (fame PvP/PvE)\n\n"
                 f"Merci ! 🙏"
             )
         else:
