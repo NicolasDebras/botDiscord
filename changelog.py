@@ -7,9 +7,16 @@ Pour annoncer une nouvelle fonctionnalité : incrémenter VERSION et ajouter
 une entrée en tête de CHANGELOG (ordre du plus récent au plus ancien).
 """
 
-VERSION = "2026.12.24.2"
+VERSION = "2026.12.24.3"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "2026.12.24.3",
+        "title": "🎄 Joyeux Noël !",
+        "items": [
+            "Joyeux Noël à toutes et à tous ! 🎁",
+        ],
+    },
     {
         "version": "2026.12.24.2",
         "title": "⌛ Les activités oubliées se ferment toutes seules",
