@@ -235,6 +235,20 @@ async def load_bal_log(action: str | None = None, guild_id: int = 0) -> list:
 
 
 # ── SELECT : choix d'une activité en cours ───────────────────────────────────
+SELECT_MAX_OPTIONS = 25  # limite Discord d'un menu déroulant
+
+
+def select_activities(activities: dict, guild_id: int = 0) -> list:
+    """Activités proposables dans un menu : celles du serveur (ou sans serveur), les plus récentes
+    d'abord (l'id de message Discord croît avec le temps), au plus 25."""
+    picked = [
+        (msg_id, data) for msg_id, data in activities.items()
+        if not guild_id or data.get("guild_id", 0) in (0, guild_id)
+    ]
+    picked.sort(key=lambda item: int(item[0]), reverse=True)
+    return picked[:SELECT_MAX_OPTIONS]
+
+
 class ActivitySelect(discord.ui.Select):
     """Liste déroulante qui affiche les activités en cours, filtrées par guild si guild_id fourni."""
 
@@ -243,9 +257,7 @@ class ActivitySelect(discord.ui.Select):
 
         self._callback_fn = callback_fn
         options = []
-        for msg_id, data in activities.items():
-            if guild_id and data.get("guild_id", 0) not in (0, guild_id):
-                continue
+        for msg_id, data in select_activities(activities, guild_id):
             label = data.get("thread_name") or data["template"] or "Sans template"
             desc  = f"Par {data['creator']} • {sum(len(v) for v in data['slots'].values())}/{data['max_players']} joueurs"
             options.append(discord.SelectOption(label=label[:100], description=desc[:100], value=str(msg_id)))

@@ -316,7 +316,7 @@ Un `id` unique est attribué à chaque location — visible dans `/recaplocation
 | Commande | Accès | Description |
 |---|---|---|
 | `/kickacti @joueur` | Organisateur, Officier ou Caller | Retirer un joueur d'une activité |
-| `/addacti @joueur role` | Officier ou Caller | Ajouter ou déplacer un joueur dans une activité — l'autocomplétion propose les rôles des activités en cours du serveur (lignes de compo du site comme « TANK · Main tank », rôles PF2, rôles perso) ; rôle avec build imposé : inscription directe ; activité complète ou rôle plein : confirmation ✅ Forcer / ❌ Annuler pour passer outre |
+| `/addacti @joueur role` | Officier ou Caller | Ajouter ou déplacer un joueur dans une activité — l'autocomplétion propose les rôles des activités en cours du serveur (lignes de compo du site comme « TANK · Main tank », rôles PF2, rôles perso) ; le menu de choix de l'activité liste les 25 plus récentes (limite Discord) ; rôle avec build imposé : inscription directe ; activité complète ou rôle plein : confirmation ✅ Forcer / ❌ Annuler pour passer outre |
 | `/addtemplate` | Officier | Ajouter un template custom (format JSON) |
 | `/deltemplate nom` | Officier | Supprimer un template custom |
 | `/setimage nom [url]` | Officier | Modifier l'image d'un template (laisser url vide pour retirer) |

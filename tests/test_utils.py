@@ -1,7 +1,25 @@
 from types import SimpleNamespace
 
-from Service.utils import fmt_silver, is_admin, is_membre, is_caller_or_admin, can_manage_web_admins, set_membre_role_id, split_message
+from Service.utils import (
+    fmt_silver, is_admin, is_membre, is_caller_or_admin, can_manage_web_admins, set_membre_role_id,
+    split_message, select_activities,
+)
 from tests.fakes import fake_member, fake_role
+
+
+# ── select_activities (menu déroulant : 25 options max chez Discord) ─────────
+
+def test_select_activities_caps_at_25_newest_first():
+    acts = {10**18 + n: {"guild_id": 1} for n in range(32)}
+    picked = select_activities(acts, guild_id=1)
+    assert len(picked) == 25
+    assert [m for m, _ in picked] == [10**18 + n for n in range(31, 6, -1)]
+
+
+def test_select_activities_keeps_own_guild_and_guildless():
+    acts = {1: {"guild_id": 1}, 2: {"guild_id": 2}, 3: {}}
+    assert [m for m, _ in select_activities(acts, guild_id=1)] == [3, 1]
+    assert len(select_activities(acts)) == 3
 
 
 # ── split_message (limite Discord de 2000 caractères) ────────────────────────

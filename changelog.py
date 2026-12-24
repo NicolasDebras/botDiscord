@@ -7,9 +7,16 @@ Pour annoncer une nouvelle fonctionnalité : incrémenter VERSION et ajouter
 une entrée en tête de CHANGELOG (ordre du plus récent au plus ancien).
 """
 
-VERSION = "2026.12.05"
+VERSION = "2026.12.24"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "2026.12.24",
+        "title": "🩹 Choix de l'activité : plus d'erreur au-delà de 25 activités",
+        "items": [
+            "`/addacti` (et les autres menus de choix d'activité) plantait quand le serveur comptait plus de 25 activités en cours : le menu affiche désormais les 25 plus récentes.",
+        ],
+    },
     {
         "version": "2026.12.05",
         "title": "🩹 Inscriptions : rôle Membre mieux reconnu",
