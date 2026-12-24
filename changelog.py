@@ -7,9 +7,17 @@ Pour annoncer une nouvelle fonctionnalité : incrémenter VERSION et ajouter
 une entrée en tête de CHANGELOG (ordre du plus récent au plus ancien).
 """
 
-VERSION = "2026.12.24"
+VERSION = "2026.12.24.2"
 
 CHANGELOG: list[dict] = [
+    {
+        "version": "2026.12.24.2",
+        "title": "⌛ Les activités oubliées se ferment toutes seules",
+        "items": [
+            "Une activité créée il y a plus d'un mois (ou dont l'heure de départ est passée depuis plus d'un mois) et jamais clôturée est fermée automatiquement : son message passe en « ⌛ Activité expirée », sans boutons.",
+            "Ces activités ne comptent ni comme jouées ni comme annulées dans les stats du site.",
+        ],
+    },
     {
         "version": "2026.12.24",
         "title": "🩹 Choix de l'activité : plus d'erreur au-delà de 25 activités",

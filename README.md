@@ -133,6 +133,7 @@ Une fois l'activité créée :
   - Formule : `((recettes VM - réparations) × taux guilde%) + pièces coffre`
   - Les **pièces VM du coffre** s'ajoutent après la taxe guilde (non taxées)
 - Bouton 🔴 Annuler le raid (organisateur ou admin)
+- Activité oubliée : plus d'un mois après sa création (ou son heure de départ, si elle est plus tardive), une activité jamais clôturée est fermée automatiquement (vérification toutes les 6 h) — message passé en « ⌛ Activité expirée » sans boutons, sans BAL ni compteur d'actis, et absente des stats d'activité du site
 
 ---
 

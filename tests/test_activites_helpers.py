@@ -326,6 +326,48 @@ def test_remove_activity_logs_then_deletes_and_survives_log_errors(monkeypatch):
     assert calls == [("log", "fin"), ("error",), ("delete", 5)] and 5 not in activites.activities
 
 
+# ── Activités oubliées : fermées au-delà d'un mois ───────────────────────────
+
+def test_stale_activity_ids_uses_latest_known_date():
+    from datetime import datetime, timedelta
+    from Service.activites import stale_activity_ids
+    now = datetime(2026, 12, 24, 12, 0, tzinfo=UTC)
+    acts = {
+        1: {"created_at": now - timedelta(days=31)},                                    # oubliée
+        2: {"created_at": now - timedelta(days=29)},                                    # récente
+        3: {"created_at": now - timedelta(days=40), "start_at": now - timedelta(days=5)},  # départ récent
+        4: {"created_at": None},                                                         # sans date : gardée
+    }
+    assert stale_activity_ids(acts, now) == [1]
+
+
+def test_expire_stale_activities_removes_without_history(monkeypatch):
+    import asyncio
+    from datetime import datetime, timedelta
+    from Service import activites
+    now = datetime(2026, 12, 24, 12, 0, tzinfo=UTC)
+    removed = []
+
+    async def fake_remove(msg_id, outcome=None):
+        removed.append((msg_id, outcome))
+        activites.activities.pop(msg_id, None)
+
+    class Client:
+        def get_channel(self, _):
+            return None
+
+        async def fetch_channel(self, _):
+            raise RuntimeError("salon supprimé")   # le message ne peut pas être édité : fermée quand même
+
+    monkeypatch.setattr(activites, "remove_activity", fake_remove)
+    monkeypatch.setattr(activites, "activities", {
+        7: {"created_at": now - timedelta(days=45), "channel_id": 1},
+        8: {"created_at": now - timedelta(days=2), "channel_id": 1},
+    })
+    assert asyncio.run(activites.expire_stale_activities(Client(), now)) == 1
+    assert removed == [(7, None)] and list(activites.activities) == [8]
+
+
 # ── refresh_view_on_startup (on_ready) : seule une suppression confirmée retire l'acti ──
 
 def _http_error(cls, status: int):

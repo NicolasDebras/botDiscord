@@ -85,6 +85,43 @@ async def remove_activity(msg_id: int, outcome: str | None = None) -> None:
     await db.delete_activity(msg_id)
 
 
+STALE_AFTER = timedelta(days=30)
+
+
+def stale_activity_ids(acts: dict[int, dict], now: datetime) -> list[int]:
+    """Activités oubliées : leur dernière date connue (création ou départ prévu) remonte à plus
+    d'un mois. Sans date exploitable, l'activité est gardée."""
+    stale = []
+    for msg_id, data in acts.items():
+        dates = [d for d in (data.get("created_at"), data.get("start_at")) if isinstance(d, datetime)]
+        if dates and now - max(dates) > STALE_AFTER:
+            stale.append(msg_id)
+    return stale
+
+
+async def expire_stale_activities(client: discord.Client, now: datetime | None = None) -> int:
+    """Ferme les activités vieilles de plus d'un mois : retirées sans entrer dans activity_log
+    (on ignore si elles ont eu lieu — ni « fin » ni « annulée » dans les stats du site),
+    message Discord passé en « expirée » sans boutons. Renvoie le nombre d'activités fermées."""
+    ids = [i for i in stale_activity_ids(activities, now or datetime.now(UTC)) if i not in _finishing]
+    for msg_id in ids:
+        data = activities.get(msg_id)
+        if data is None:
+            continue
+        await remove_activity(msg_id)
+        try:
+            channel = client.get_channel(data["channel_id"]) or await client.fetch_channel(data["channel_id"])
+            msg     = await channel.fetch_message(msg_id)
+            await msg.edit(embed=discord.Embed(
+                title=f"⌛ Activité expirée · {_acti_label(data)}",
+                description="Fermée automatiquement : créée il y a plus d'un mois sans être clôturée.",
+                color=0x95A5A6,
+            ), view=discord.ui.View())
+        except Exception:
+            pass   # message supprimé, fil archivé… l'activité est fermée quand même
+    return len(ids)
+
+
 def activity_log_row(data: dict, tdata: dict, outcome: str) -> dict:
     """Instantané d'une activité terminée : qui était inscrit où, et combien de places il y avait."""
     capacity = {**get_pf1(tdata), **{f"PF2:{r}": n for r, n in get_pf2(tdata).items()}} if tdata else {}
@@ -2014,11 +2051,13 @@ class Activites(commands.Cog):
 
     async def cog_load(self):
         self.refresh_templates_loop.start()
+        self.expire_activities_loop.start()
         # Boutons Accepter/Refuser des MP de validation : actifs même après un redémarrage.
         self.bot.add_dynamic_items(ValidationButton)
 
     async def cog_unload(self):
         self.refresh_templates_loop.cancel()
+        self.expire_activities_loop.cancel()
 
     # ── Les compos créées depuis le site web (process séparé, même base) ne
     # peuvent pas appeler refresh_templates_cache() en direct : on recharge le
@@ -2034,6 +2073,22 @@ class Activites(commands.Cog):
     @refresh_templates_loop.before_loop
     async def before_refresh_templates(self):
         await self.bot.wait_until_ready()
+
+    # ── Activités oubliées (plus d'un mois) : fermées automatiquement.
+    # Premier passage 1 min après le démarrage, le temps que on_ready recharge les activités.
+    @tasks.loop(hours=6)
+    async def expire_activities_loop(self):
+        try:
+            closed = await expire_stale_activities(self.bot)
+            if closed:
+                print(f"   {closed} activité(s) de plus d'un mois fermée(s).")
+        except Exception as e:
+            await log_error("activites.expire_activities_loop", e)
+
+    @expire_activities_loop.before_loop
+    async def before_expire_activities(self):
+        await self.bot.wait_until_ready()
+        await asyncio.sleep(60)
 
     @commands.Cog.listener()
     async def on_ready(self):
